@@ -1,0 +1,6 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+telethon==1.36.0
+apscheduler==3.10.4
+jdatetime==4.1.1
+python-dotenv==1.0.1

@@ -33,9 +33,18 @@ CHECK_INTERVAL_HOURS = int(os.environ.get("CHECK_INTERVAL_HOURS", "6"))
 DIGITS_FA = "۰۱۲۳۴۵۶۷۸۹"
 
 
-def fa_num(n) -> str:
-    s = f"{int(n):,}"
+def fa_digits(s: str) -> str:
     return "".join(DIGITS_FA[int(c)] if c.isdigit() else c for c in s)
+
+
+def fa_num(n) -> str:
+    """عدد با جداکننده هزارگان (کاما) — برای قیمت و مبالغ."""
+    return fa_digits(f"{int(n):,}")
+
+
+def fa_plain(n) -> str:
+    """عدد ساده بدون کاما — برای روز/سال و مواردی که نباید جداکننده بخوره."""
+    return fa_digits(str(int(n)))
 
 
 def fa_date(iso: str) -> str:
@@ -43,7 +52,7 @@ def fa_date(iso: str) -> str:
     jd = jdatetime.date.fromgregorian(date=date(y, m, d))
     months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
               "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
-    return f"{fa_num(jd.day)} {months[jd.month - 1]} {fa_num(jd.year)}"
+    return f"{fa_plain(jd.day)} {months[jd.month - 1]} {fa_plain(jd.year)}"
 
 
 def days_left(end_iso: str) -> int:
@@ -105,7 +114,7 @@ def build_msg(h: sqlite3.Row, kind: str) -> str:
     card = get_cfg("card", CARD_DEFAULT)
     owner = get_cfg("owner", OWNER_DEFAULT)
     remain = days_left(h["end"])
-    remain_txt = "منقضی‌شده" if remain < 0 else ("امروز آخرین روز است" if remain == 0 else f"{fa_num(remain)} روز")
+    remain_txt = "منقضی‌شده" if remain < 0 else ("امروز آخرین روز است" if remain == 0 else f"{fa_plain(remain)} روز")
     if kind == "new":
         return (
             "📋 اطلاعات سرویس هاست\n\n"
@@ -316,3 +325,9 @@ def write_config(c: ConfigIn):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))

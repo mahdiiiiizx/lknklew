@@ -96,8 +96,9 @@ def set_cfg(k, v):
 
 # ---------------------------------------------------------------------------
 # کلاینت تلگرام — با همون اکانت خودت لاگین میشه (نه ربات)
+# توجه: ساخته نمی‌شود تا زمانی که یک event loop در حال اجرا باشد (داخل lifespan)
 # ---------------------------------------------------------------------------
-tg_client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
+tg_client: TelegramClient | None = None
 
 
 def build_msg(h: sqlite3.Row, kind: str) -> str:
@@ -175,7 +176,9 @@ scheduler = AsyncIOScheduler()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global tg_client
     init_db()
+    tg_client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
     await tg_client.start()
     scheduler.add_job(check_alerts, "interval", hours=CHECK_INTERVAL_HOURS, next_run_time=datetime.now(timezone.utc))
     scheduler.start()
